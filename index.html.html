@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Técnico FV Bifacial On-Grid 4.0 kW — IEC 62548 / 60364-7-712</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #38bdf8;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background-color: #7dd3fc;
+    }
+    input[type="range"].slider-amber::-webkit-slider-thumb {
+      background-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+    input[type="range"].slider-emerald::-webkit-slider-thumb {
+      background-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+    input[type="range"].slider-rose::-webkit-slider-thumb {
+      background-color: #f43f5e;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+    }
+
+    /* SVG Flow Animations */
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    @keyframes flowDashReverse {
+      to {
+        stroke-dashoffset: 24;
+      }
+    }
+    @keyframes sunPulse {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .flow-active {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.8s linear infinite;
+    }
+    .flow-active-fast {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.45s linear infinite;
+    }
+    .flow-reverse {
+      stroke-dasharray: 6 6;
+      animation: flowDashReverse 0.8s linear infinite;
+    }
+    .sun-glow {
+      transform-origin: center;
+      animation: sunPulse 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-400/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">Simulador FV Bifacial On-Grid 4.0 kW</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono-tech font-semibold rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">TOPCon N-Type • φ=80%</span>
+          </div>
+          <p class="text-xs text-slate-400">Ingeniería Residencial Monofásica 220 V / 60 Hz • Normativa IEC 62548 &amp; IEC 60364-7-712</p>
+        </div>
+      </div>
+
+      <!-- Quick Simulation Controls & Status -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnAutoDay" onclick="toggleDayCycle()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <span id="dayCycleDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="dayCycleText">Simular Ciclo Solar</span>
+        </button>
+        <button onclick="resetDefaults()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Restaurar Valores Tabla 1
+        </button>
+        <div id="globalSystemBadge" class="px-3 py-1.5 rounded-lg text-xs font-mono-tech font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>ON-GRID SINCRONIZADO</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
+
+    <!-- LEFT COLUMN: INTERACTIVE CONTROLS (4 cols on xl, 4 on lg) -->
+    <section class="lg:col-span-4 space-y-4">
+
+      <!-- 1. Recurso Solar y Superficie Albedo -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            1. Recurso Solar y Albedo Trasero
+          </h2>
+          <span id="solarTimeLabel" class="text-xs font-mono-tech text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">12:00 h (Cenit)</span>
+        </div>
+
+        <!-- Irradiancia Frontal -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderIrradiance" class="text-slate-300 font-medium">Irradiancia Solar Frontal ($G_{front}$)</label>
+            <span id="valIrradiance" class="font-mono-tech font-bold text-amber-400">1000 W/m²</span>
+          </div>
+          <input id="sliderIrradiance" type="range" min="0" max="1200" step="10" value="1000" class="w-full slider-amber" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono-tech">
+            <span>0 (Noche)</span>
+            <span>500 (Nublado)</span>
+            <span>1000 (STC)</span>
+            <span>1200 (Pico)</span>
+          </div>
+        </div>
+
+        <!-- Albedo de Superficie -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderAlbedo" class="text-slate-300 font-medium">Albedo del Techo ($\alpha$)</label>
+            <span id="valAlbedo" class="font-mono-tech font-bold text-sky-400">0.70 (70%)</span>
+          </div>
+          <input id="sliderAlbedo" type="range" min="0.10" max="0.85" step="0.05" value="0.70" class="w-full" />
+          <div class="grid grid-cols-3 gap-1.5 mt-2">
+            <button onclick="setAlbedo(0.70)" class="albedo-preset text-[11px] py-1 px-2 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition font-medium">
+              Techo Blanco (0.70)
+            </button>
+            <button onclick="setAlbedo(0.25)" class="albedo-preset text-[11px] py-1 px-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+              Concreto (0.25)
+            </button>
+            <button onclick="setAlbedo(0.18)" class="albedo-preset text-[11px] py-1 px-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+              Teja/Césped (0.18)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Arreglo Bifacial y Estructura 6005-T5 -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            2. Arreglo Bifacial y Estructura
+          </h2>
+          <span class="text-[11px] font-mono-tech text-slate-400">550 Wp TOPCon</span>
+        </div>
+
+        <!-- Cantidad de Módulos -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderPanels" class="text-slate-300 font-medium">Cantidad de Módulos (1 String Serie)</label>
+            <span id="valPanels" class="font-mono-tech font-bold text-sky-400">8 unid. (4.40 kWp)</span>
+          </div>
+          <input id="sliderPanels" type="range" min="4" max="14" step="1" value="8" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono-tech">
+            <span>4 (2.2 kWp)</span>
+            <span class="text-sky-400">8 (Tabla 1)</span>
+            <span>11 (Límite Voc)</span>
+            <span>14 (7.7 kWp)</span>
+          </div>
+        </div>
+
+        <!-- Inclinación -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderTilt" class="text-slate-300 font-medium">Inclinación Estructura 6005-T5 ($\beta$)</label>
+            <span id="valTilt" class="font-mono-tech font-bold text-sky-400">15°</span>
+          </div>
+          <input id="sliderTilt" type="range" min="0" max="45" step="1" value="15" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono-tech">
+            <span>0° (Horizontal)</span>
+            <span class="text-sky-400">15° (Óptimo Tabla 1)</span>
+            <span>30°</span>
+            <span>45°</span>
+          </div>
+        </div>
+
+        <!-- Altura de Despeje -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderHeight" class="text-slate-300 font-medium">Altura de Despeje Trasero ($h$)</label>
+            <span id="valHeight" class="font-mono-tech font-bold text-sky-400">0.60 m</span>
+          </div>
+          <input id="sliderHeight" type="range" min="0.10" max="1.50" step="0.05" value="0.60" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono-tech">
+            <span>0.10 m (Sombreado)</span>
+            <span class="text-sky-400">0.60 m (Tabla 1)</span>
+            <span>1.50 m (Elevado)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Demanda Residencial y Red Pública -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            3. Consumo Vivienda y Red Eléctrica
+          </h2>
+          <span class="text-[11px] font-mono-tech text-slate-400">220 V / 60 Hz</span>
+        </div>
+
+        <!-- Consumo Casa -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs mb-1">
+            <label for="sliderLoad" class="text-slate-300 font-medium">Demanda Cargas de la Vivienda</label>
+            <span id="valLoad" class="font-mono-tech font-bold text-emerald-400">1.80 kW</span>
+          </div>
+          <input id="sliderLoad" type="range" min="0.20" max="7.50" step="0.10" value="1.80" class="w-full slider-emerald" />
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button onclick="setLoad(0.45)" class="text-[11px] py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Base 0.45kW
+            </button>
+            <button onclick="setLoad(1.80)" class="text-[11px] py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Día 1.8kW
+            </button>
+            <button onclick="setLoad(3.80)" class="text-[11px] py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              A/C 3.8kW
+            </button>
+            <button onclick="setLoad(6.20)" class="text-[11px] py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Pico 6.2kW
+            </button>
+          </div>
+        </div>
+
+        <!-- Estado Red Pública y Protecciones Interactivas -->
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-300 mb-1">Maniobra de Protecciones y Red (IEC 60364-7-712)</div>
+
+          <!-- Red Pública -->
+          <div class="flex items-center justify-between bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+            <div>
+              <div class="text-xs font-medium text-white">Suministro Red Pública (220 V)</div>
+              <div id="gridSubtext" class="text-[11px] text-emerald-400">Tensión y frecuencia nominal (60 Hz)</div>
+            </div>
+            <button id="toggleGrid" onclick="toggleSwitch('grid')" class="px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              CONECTADA
+            </button>
+          </div>
+
+          <!-- Seccionador DC -->
+          <div class="flex items-center justify-between bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+            <div>
+              <div class="text-xs font-medium text-white">Seccionador DC 600 V / 25 A</div>
+              <div id="dcSubtext" class="text-[11px] text-slate-400">Portafusibles 20 A + DPS Tipo II OK</div>
+            </div>
+            <button id="toggleDC" onclick="toggleSwitch('dc')" class="px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition">
+              CERRADO (ON)
+            </button>
+          </div>
+
+          <!-- Protecciones AC (ITM + ID) -->
+          <div class="flex items-center justify-between bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+            <div>
+              <div class="text-xs font-medium text-white">ITM 2x25 A + ID 30 mA Tipo A</div>
+              <div id="acSubtext" class="text-[11px] text-slate-400">Protección tablero AC habilitada</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="simulateEarthFault()" title="Simular fuga a tierra 30mA" class="px-2 py-1.5 rounded-lg text-[10px] font-mono-tech bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+                Test ID
+              </button>
+              <button id="toggleAC" onclick="toggleSwitch('ac')" class="px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+                CERRADO (ON)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- CENTER & RIGHT COLUMNS: VISUAL DIAGRAM + TELEMETRY (8 cols on lg) -->
+    <section class="lg:col-span-8 space-y-4">
+
+      <!-- TOP KPI CARDS -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <!-- Potencia DC Total -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] text-slate-400 font-medium">Generación DC Bifacial</div>
+          <div id="kpiDcPower" class="text-xl sm:text-2xl font-mono-tech font-bold text-amber-400 mt-1">5.12 kW</div>
+          <div id="kpiBifacialGain" class="text-[11px] font-mono-tech text-sky-400 mt-1">+720 W (+16.4% tras.)</div>
+        </div>
+
+        <!-- Potencia AC Inversor -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] text-slate-400 font-medium">Salida Inversor AC (4.0 kW)</div>
+          <div id="kpiAcPower" class="text-xl sm:text-2xl font-mono-tech font-bold text-sky-400 mt-1">4.00 kW</div>
+          <div id="kpiInverterStatus" class="text-[11px] font-mono-tech text-amber-300 mt-1">Clipping activo (Máx 4.0kW)</div>
+        </div>
+
+        <!-- Consumo Vivienda -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] text-slate-400 font-medium">Consumo Residencial</div>
+          <div id="kpiLoadPower" class="text-xl sm:text-2xl font-mono-tech font-bold text-slate-100 mt-1">1.80 kW</div>
+          <div id="kpiSelfConsumption" class="text-[11px] font-mono-tech text-emerald-400 mt-1">100% cubierto por FV</div>
+        </div>
+
+        <!-- Medidor Bidireccional -->
+        <div id="kpiGridCard" class="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] text-slate-400 font-medium">Medidor Bidireccional</div>
+          <div id="kpiGridPower" class="text-xl sm:text-2xl font-mono-tech font-bold text-emerald-400 mt-1">+2.20 kW</div>
+          <div id="kpiGridDirection" class="text-[11px] font-mono-tech text-emerald-300 mt-1">EXPORTANDO A RED</div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE PICTORIAL & SCHEMATIC DIAGRAM (SVG) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Diagrama Pictórico y Flujo Energético en Tiempo Real</h2>
+            <p class="text-[11px] text-slate-400">Captación bifacial frontal + albedo trasero, protecciones DC/AC, inversor On-Grid y medición bidireccional</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono-tech">
+            <span class="flex items-center gap-1 text-amber-400"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> DC (H1Z2Z2-K)</span>
+            <span class="flex items-center gap-1 text-sky-400"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> AC Casa (N2XH)</span>
+            <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> Inyección Red</span>
+          </div>
+        </div>
+
+        <!-- Responsive SVG Canvas -->
+        <div class="w-full overflow-hidden rounded-xl bg-slate-950 border border-slate-800/80">
+          <svg id="systemSvg" viewBox="0 0 920 430" class="w-full h-auto block select-none">
+            <defs>
+              <!-- Sky & Roof Gradients -->
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f172a" />
+                <stop offset="100%" stop-color="#1e293b" />
+              </linearGradient>
+              <linearGradient id="panelGlass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8" />
+                <stop offset="50%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#1e3a8a" />
+              </linearGradient>
+              <radialGradient id="sunHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.65" />
+                <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.15" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+              </radialGradient>
+              <!-- Arrow Markers -->
+              <marker id="arrowAmber" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#fbbf24" />
+              </marker>
+              <marker id="arrowSky" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrowEmerald" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#10b981" />
+              </marker>
+              <marker id="arrowOrange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#f97316" />
+              </marker>
+            </defs>
+
+            <!-- Background -->
+            <rect width="920" height="430" fill="url(#skyGrad)" />
+
+            <!-- Subtle Engineering Grid -->
+            <g stroke="#1e293b" stroke-width="0.7" opacity="0.6">
+              <line x1="0" y1="80" x2="920" y2="80" />
+              <line x1="0" y1="160" x2="920" y2="160" />
+              <line x1="0" y1="240" x2="920" y2="240" />
+              <line x1="0" y1="320" x2="920" y2="320" />
+              <line x1="230" y1="0" x2="230" y2="430" />
+              <line x1="460" y1="0" x2="460" y2="430" />
+              <line x1="690" y1="0" x2="690" y2="430" />
+            </g>
+
+            <!-- SUN & DIRECT RAYS -->
+            <g id="sunGroup" transform="translate(95, 62)">
+              <circle cx="0" cy="0" r="46" fill="url(#sunHalo)" class="sun-glow" />
+              <circle cx="0" cy="0" r="18" fill="#fbbf24" stroke="#fef08a" stroke-width="2" />
+              <text x="0" y="34" text-anchor="middle" fill="#fde047" font-size="10" font-family="JetBrains Mono" font-weight="600" id="svgIrradianceTxt">1000 W/m²</text>
+            </g>
+
+            <!-- Direct Sun Rays to Panels -->
+            <g id="directRaysGroup" stroke="#fbbf24" stroke-width="1.8" opacity="0.85">
+              <line x1="125" y1="72" x2="210" y2="122" marker-end="url(#arrowAmber)" />
+              <line x1="132" y1="60" x2="265" y2="115" marker-end="url(#arrowAmber)" />
+              <line x1="138" y1="48" x2="320" y2="108" marker-end="url(#arrowAmber)" />
+            </g>
+
+            <!-- HOUSE & HIGH ALBEDO ROOF -->
+            <!-- House Main Structure -->
+            <rect x="130" y="185" width="320" height="205" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+            <!-- High Albedo Roof Slab (color dynamically changes with albedo) -->
+            <rect id="svgRoofSurface" x="120" y="175" width="340" height="12" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="132" y="170" fill="#cbd5e1" font-size="10" font-family="Inter" font-weight="600" id="svgRoofLabel">Superficie Blanca Alto Albedo (α = 0.70)</text>
+
+            <!-- House Interior Loads Visualization -->
+            <rect x="148" y="210" width="135" height="155" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+            <text x="215" y="230" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">TABLERO VIVIENDA</text>
+            <text x="215" y="246" text-anchor="middle" fill="#38bdf8" font-size="13" font-family="JetBrains Mono" font-weight="700" id="svgHouseLoadTxt">1.80 kW</text>
+            <!-- Appliance Icons inside House -->
+            <g transform="translate(162, 260)" fill="#64748b" font-size="10" font-family="Inter">
+              <rect x="0" y="0" width="106" height="22" rx="4" fill="#1e293b" />
+              <circle cx="12" cy="11" r="4" fill="#10b981" id="loadDot1" />
+              <text x="22" y="15" fill="#cbd5e1">Iluminación / Refri</text>
+
+              <rect x="0" y="28" width="106" height="22" rx="4" fill="#1e293b" />
+              <circle cx="12" cy="39" r="4" fill="#10b981" id="loadDot2" />
+              <text x="22" y="43" fill="#cbd5e1">Electrodomésticos</text>
+
+              <rect x="0" y="56" width="106" height="22" rx="4" fill="#1e293b" />
+              <circle cx="12" cy="67" r="4" fill="#475569" id="loadDot3" />
+              <text x="22" y="71" fill="#cbd5e1">Climatización / Alta</text>
+            </g>
+
+            <!-- BIFACIAL SOLAR ARRAY ON ELEVATED 6005-T5 STRUCTURE -->
+            <g id="solarArrayGroup">
+              <!-- Support Legs (height dynamically adjusted in JS) -->
+              <line id="legLeft" x1="205" y1="175" x2="205" y2="148" stroke="#94a3b8" stroke-width="3.5" />
+              <line id="legRight" x1="365" y1="175" x2="365" y2="122" stroke="#94a3b8" stroke-width="3.5" />
+              <!-- Height Dimension Indicator -->
+              <line x1="382" y1="175" x2="382" y2="122" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2 2" id="dimHeightLine" />
+              <text x="388" y="153" fill="#38bdf8" font-size="10" font-family="JetBrains Mono" id="svgHeightTxt">h=0.60m • 15°</text>
+
+              <!-- Tilted Bifacial Module Group -->
+              <g id="panelTiltGroup" transform="translate(285, 135) rotate(-15)">
+                <!-- Rear Glass / Bifacial Active Layer -->
+                <rect x="-95" y="2" width="190" height="5" rx="2" fill="#38bdf8" opacity="0.85" />
+                <!-- Front Glass / Cells -->
+                <rect x="-95" y="-6" width="190" height="8" rx="2" fill="url(#panelGlass)" stroke="#7dd3fc" stroke-width="1.2" />
+                <!-- Aluminum Frame -->
+                <rect x="-97" y="-7" width="194" height="15" rx="2" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+              </g>
+
+              <!-- Reflected Albedo Rays hitting the Rear Face -->
+              <g id="albedoRaysGroup" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.85">
+                <path d="M 185 174 L 220 154" marker-end="url(#arrowSky)" />
+                <path d="M 245 174 L 275 147" marker-end="url(#arrowSky)" />
+                <path d="M 305 174 L 330 138" marker-end="url(#arrowSky)" />
+              </g>
+
+              <!-- Array Badge -->
+              <rect x="200" y="68" width="175" height="32" rx="6" fill="#0f172a" stroke="#0284c7" stroke-width="1.2" />
+              <text x="287" y="82" text-anchor="middle" fill="#e0f2fe" font-size="10.5" font-weight="700" id="svgArrayCountTxt">8x Módulos Bifaciales 550Wp</text>
+              <text x="287" y="94" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" id="svgArrayPowerTxt">DC: 5.12 kW (φ=80%)</text>
+            </g>
+
+            <!-- COMPONENT 1: PROTECCIONES LADO DC -->
+            <g transform="translate(495, 70)">
+              <rect x="0" y="0" width="165" height="84" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4" id="boxDC" />
+              <text x="82" y="18" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">PROTECCIONES LADO DC</text>
+              <text x="82" y="33" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Fusibles 1000V DC (20 A)</text>
+              <text x="82" y="46" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Seccionador 600V / 25A</text>
+              <text x="82" y="59" text-anchor="middle" fill="#cbd5e1" font-size="9.5">DPS Tipo II (600 V DC)</text>
+              <rect x="22" y="65" width="120" height="14" rx="3" fill="#10b981" fill-opacity="0.2" id="badgeDC" />
+              <text x="82" y="75" text-anchor="middle" fill="#34d399" font-size="9" font-family="JetBrains Mono" font-weight="700" id="statusDCTxt">CERRADO • 365V / 14.0A</text>
+            </g>
+
+            <!-- COMPONENT 2: INVERSOR ON-GRID MONOFÁSICO -->
+            <g transform="translate(495, 195)">
+              <rect x="0" y="0" width="165" height="96" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" id="boxInverter" />
+              <text x="82" y="18" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">INVERSOR ON-GRID 4.0kW</text>
+              <text x="82" y="32" text-anchor="middle" fill="#94a3b8" font-size="9">220V / 60Hz • 2 MPPT (16A)</text>
+              <text x="82" y="44" text-anchor="middle" fill="#94a3b8" font-size="9">Vmax 600V • IP65 • Anti-Isla</text>
+              <!-- Digital Screen inside Inverter -->
+              <rect x="18" y="51" width="129" height="36" rx="5" fill="#020617" stroke="#1e293b" />
+              <text x="82" y="66" text-anchor="middle" fill="#38bdf8" font-size="12" font-family="JetBrains Mono" font-weight="700" id="invScreenPower">AC: 4.00 kW</text>
+              <text x="82" y="80" text-anchor="middle" fill="#34d399" font-size="9" font-family="JetBrains Mono" id="invScreenState">NORMAL • 220V 60Hz</text>
+            </g>
+
+            <!-- COMPONENT 3: PROTECCIONES LADO AC -->
+            <g transform="translate(305, 290)">
+              <rect x="0" y="0" width="155" height="76" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.4" id="boxAC" />
+              <text x="77" y="17" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">PROTECCIONES LADO AC</text>
+              <text x="77" y="31" text-anchor="middle" fill="#cbd5e1" font-size="9">ITM 2x25 A Curva C</text>
+              <text x="77" y="43" text-anchor="middle" fill="#cbd5e1" font-size="9">ID 2x25 A / 30 mA Tipo A</text>
+              <rect x="16" y="51" width="123" height="17" rx="3" fill="#10b981" fill-opacity="0.2" id="badgeAC" />
+              <text x="77" y="63" text-anchor="middle" fill="#34d399" font-size="9" font-family="JetBrains Mono" font-weight="700" id="statusACTxt">CERRADO • 18.2 A AC</text>
+            </g>
+
+            <!-- COMPONENT 4: MEDIDOR BIDIRECCIONAL -->
+            <g transform="translate(695, 195)">
+              <rect x="0" y="0" width="125" height="96" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5" id="boxMeter" />
+              <text x="62" y="18" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">MEDIDOR</text>
+              <text x="62" y="30" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">BIDIRECCIONAL</text>
+              <rect x="12" y="38" width="101" height="34" rx="4" fill="#020617" stroke="#334155" />
+              <text x="62" y="53" text-anchor="middle" fill="#34d399" font-size="11" font-family="JetBrains Mono" font-weight="700" id="meterScreenVal">+2.20 kW</text>
+              <text x="62" y="66" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" id="meterScreenDir">INYECCIÓN &gt;&gt;</text>
+              <text x="62" y="86" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" id="meterKwhTxt">Neto: +0.00 kWh</text>
+            </g>
+
+            <!-- COMPONENT 5: RED ELÉCTRICA PÚBLICA (UTILITY POLE) -->
+            <g transform="translate(868, 155)">
+              <!-- Utility Pole -->
+              <rect x="-4" y="20" width="8" height="175" fill="#64748b" rx="2" />
+              <rect x="-24" y="36" width="48" height="5" fill="#94a3b8" rx="1" />
+              <rect x="-18" y="54" width="36" height="4" fill="#94a3b8" rx="1" />
+              <!-- Insulators -->
+              <circle cx="-18" cy="33" r="3" fill="#38bdf8" />
+              <circle cx="0" cy="33" r="3" fill="#38bdf8" />
+              <circle cx="18" cy="33" r="3" fill="#38bdf8" />
+              <!-- Grid Status Indicator -->
+              <circle cx="0" cy="10" r="7" fill="#10b981" id="gridPoleLed" />
+              <text x="0" y="212" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">RED PÚBLICA</text>
+              <text x="0" y="224" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" id="svgGridStatusTxt">220V / 60Hz</text>
+            </g>
+
+            <!-- ANIMATED POWER FLOW LINES -->
+            <!-- 1. Solar Array -> Protections DC (H1Z2Z2-K 1x4 mm2) -->
+            <path id="lineArrayToDC" d="M 380 112 L 492 112" fill="none" stroke="#f59e0b" stroke-width="3" class="flow-active" />
+            <text x="436" y="104" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-family="JetBrains Mono">H1Z2Z2-K 4mm²</text>
+
+            <!-- 2. Protections DC -> Inverter -->
+            <path id="lineDCToInv" d="M 577 154 L 577 192" fill="none" stroke="#f59e0b" stroke-width="3" class="flow-active" />
+
+            <!-- 3. Inverter -> Protections AC (N2XH 3x4 mm2) -->
+            <path id="lineInvToAC" d="M 530 291 L 530 328 L 463 328" fill="none" stroke="#38bdf8" stroke-width="3" class="flow-active" />
+            <text x="535" y="342" text-anchor="middle" fill="#7dd3fc" font-size="8.5" font-family="JetBrains Mono">N2XH 3x4mm²</text>
+
+            <!-- 4. Protections AC -> House Load Board -->
+            <path id="lineACToHouse" d="M 305 328 L 285 328" fill="none" stroke="#38bdf8" stroke-width="3" class="flow-active" />
+
+            <!-- 5. AC Bus Coupling -> Bidirectional Meter -->
+            <path id="lineBusToMeter" d="M 660 243 L 692 243" fill="none" stroke="#10b981" stroke-width="3" class="flow-active" />
+
+            <!-- 6. Bidirectional Meter <-> Public Grid -->
+            <path id="lineMeterToGrid" d="M 820 243 L 862 243" fill="none" stroke="#10b981" stroke-width="3.5" class="flow-active" />
+
+          </svg>
+        </div>
+
+        <!-- Dynamic Engineering Alerts Banner -->
+        <div id="alertsContainer" class="mt-3 space-y-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- ELECTRICAL PARAMETERS, CHART & TABLE 1 DIAGNOSTICS -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- Electrical Telemetry & Energy Balance (5 cols) -->
+        <div class="xl:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-white mb-3 flex items-center justify-between">
+              <span>Parámetros Eléctricos del String</span>
+              <span class="text-[11px] font-mono-tech text-sky-400">1 String • MPPT 1</span>
+            </h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Potencia Nominal Frontal ($P_{STC}$):</span>
+                <span id="telPstc" class="font-mono-tech font-semibold text-slate-200">4.40 kWp (8 × 550 Wp)</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Ganancia Bifacial Posterior ($\varphi=80\%$):</span>
+                <span id="telBifacial" class="font-mono-tech font-semibold text-sky-400">+720 W (+16.4%)</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Tensión Circuito Abierto ($V_{oc}$ arreglo):</span>
+                <span id="telVoc" class="font-mono-tech font-semibold text-slate-200">398.4 V / 600 V máx</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Tensión Operación MPP ($V_{mp}$):</span>
+                <span id="telVmp" class="font-mono-tech font-semibold text-amber-400">334.4 V DC</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Corriente Cortocircuito ($I_{sc}$ bifacial):</span>
+                <span id="telIsc" class="font-mono-tech font-semibold text-slate-200">15.38 A / 16.0 A MPPT</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                <span class="text-slate-400">Corriente Operación ($I_{mp}$ DC / $I_{AC}$):</span>
+                <span id="telImp" class="font-mono-tech font-semibold text-emerald-400">15.31 A DC • 18.18 A AC</span>
+              </div>
+              <div class="flex justify-between py-1.5">
+                <span class="text-slate-400">Ratio Sobredimensionamiento DC/AC:</span>
+                <span id="telDcAcRatio" class="font-mono-tech font-semibold text-sky-300">1.10 (110% Nominal)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Power Distribution Bar -->
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+              <span>Balance Instantáneo de Energía</span>
+              <span id="balanceSummaryTxt" class="font-mono-tech text-emerald-400">Autoconsumo + Exportación</span>
+            </div>
+            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800">
+              <div id="barSelfUse" class="bg-sky-500 h-full transition-all duration-300" style="width: 45%" title="Autoconsumo directo"></div>
+              <div id="barExport" class="bg-emerald-500 h-full transition-all duration-300" style="width: 55%" title="Inyección a red pública"></div>
+              <div id="barImport" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%" title="Importación desde red"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono-tech text-slate-400 mt-1.5">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Autoconsumo</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Exportación</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Importación</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla 1: Lista de Componentes y Estado Operativo (7 cols) -->
+        <div class="xl:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-white">Tabla 1: Auditoría Técnica de Componentes en Tiempo Real</h3>
+            <span class="text-[11px] font-mono-tech text-slate-400">IEC 62548 / 60364-7-712</span>
+          </div>
+
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 text-[11px] uppercase tracking-wider">
+                  <th class="py-2 pr-2 font-semibold">Componente</th>
+                  <th class="py-2 px-2 font-semibold">Cant.</th>
+                  <th class="py-2 px-2 font-semibold">Especificación Técnica</th>
+                  <th class="py-2 pl-2 font-semibold text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70 text-slate-300" id="componentsTableBody">
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Módulo Solar Bifacial</td>
+                  <td id="tblPanelQty" class="py-2.5 px-2 font-mono-tech text-sky-400">8 unid.</td>
+                  <td class="py-2.5 px-2 text-[11px] text-slate-400">550 Wp frontal, N-Type TOPCon, Vidrio-Vidrio, φ=80%, Voc=49.8V, Isc=13.98A (15.38A bif.)</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stModule" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ÓPTIMO</span></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Inversor On-Grid</td>
+                  <td class="py-2.5 px-2 font-mono-tech">1 unid.</td>
+                  <td class="py-2.5 px-2 text-[11px] text-slate-400">4.0 kW AC nominal, 220V/60Hz, 2 MPPT (16A), Vmax 600V, IP65, Anti-isla</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stInverter" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ACTIVO</span></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Estructura Soporte</td>
+                  <td class="py-2.5 px-2 font-mono-tech">1 conj.</td>
+                  <td id="tblStructSpec" class="py-2.5 px-2 text-[11px] text-slate-400">Aluminio anodizado 6005-T5, inclinación 15°, despeje h=0.60 m, sin rieles traseros</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stStruct" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">SIN SOMBRA</span></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Protecciones Lado DC</td>
+                  <td class="py-2.5 px-2 font-mono-tech">1 conj.</td>
+                  <td class="py-2.5 px-2 text-[11px] text-slate-400">Portafusibles 1000V DC (20A), Seccionador 600V/25A, DPS Tipo II (600V DC)</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stProtDC" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">CERRADO</span></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Protecciones Lado AC</td>
+                  <td class="py-2.5 px-2 font-mono-tech">1 conj.</td>
+                  <td class="py-2.5 px-2 text-[11px] text-slate-400">ITM 2x25 A curva C, Interruptor Diferencial (ID) 2x25 A / 30 mA Tipo A</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stProtAC" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">CERRADO</span></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-white">Cableado y Medición</td>
+                  <td class="py-2.5 px-2 font-mono-tech">Global</td>
+                  <td class="py-2.5 px-2 text-[11px] text-slate-400">Solar H1Z2Z2-K 1x4 mm² (DC), N2XH 3x4 mm² (AC), Medidor Bidireccional</td>
+                  <td class="py-2.5 pl-2 text-right"><span id="stMeter" class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">MIDIENDO</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES TÉCNICAS DEL SISTEMA (BASADAS EN TABLA 1 Y ESPECIFICACIONES)
+    // =========================================================================
+    const SPECS = {
+      panelPmaxFront: 550,      // Wp frontal STC
+      panelBifaciality: 0.80,   // φ = 80%
+      panelVoc: 49.8,           // V circuito abierto por módulo
+      panelVmp: 41.8,           // V máxima potencia típica N-Type TOPCon 550Wp
+      panelIscFront: 13.98,     // A cortocircuito frontal
+      panelIscBifacial: 15.38,  // A cortocircuito con ganancia bifacial nominal (+10%)
+      panelImpFront: 13.16,     // A máxima potencia frontal
+
+      invPnomAC: 4000,          // W (4.0 kW AC nominal)
+      invVoltageAC: 220,        // V monofásico
+      invFreqAC: 60,            // Hz
+      invMaxMpptCurrent: 16.0,  // A por MPPT (2 MPPT disponibles)
+      invVmaxDC: 600,           // V máximo DC permitido
+      invVminStart: 120,        // V mínimo de arranque MPPT
+      invEfficiency: 0.978,     // 97.8% eficiencia europea típica
+
+      dcFuseRating: 20.0,       // A portafusibles DC
+      dcSwitchRating: 25.0,     // A seccionador DC
+      acBreakerRating: 25.0     // A ITM 2x25A
+    };
+
+    // =========================================================================
+    // ESTADO DE LA SIMULACIÓN
+    // =========================================================================
+    const state = {
+      irradiance: 1000,     // W/m²
+      albedo: 0.70,         // Factor reflexión superficie (0.10 - 0.85)
+      panels: 8,            // Cantidad de paneles (4 - 14)
+      tilt: 15,             // Inclinación en grados (0 - 45)
+      height: 0.60,         // Altura despeje h en metros (0.10 - 1.50)
+      loadKw: 1.80,         // Consumo vivienda en kW (0.20 - 7.50)
+
+      gridConnected: true,  // Red pública 220V/60Hz activa
+      dcClosed: true,       // Seccionador DC cerrado
+      acClosed: true,       // ITM + ID AC cerrado
+      earthFault: false,    // Disparo diferencial 30mA
+
+      netEnergyKwh: 0.0,    // Energía neta acumulada en medidor bidireccional (+export / -import)
+      dayCycleActive: false,
+      simHour: 12.0         // Hora simulada (6.0 a 18.0)
+    };
+
+    // =========================================================================
+    // REFERENCIAS AL DOM
+    // =========================================================================
+    const el = {
+      sliderIrradiance: document.getElementById('sliderIrradiance'),
+      sliderAlbedo: document.getElementById('sliderAlbedo'),
+      sliderPanels: document.getElementById('sliderPanels'),
+      sliderTilt: document.getElementById('sliderTilt'),
+      sliderHeight: document.getElementById('sliderHeight'),
+      sliderLoad: document.getElementById('sliderLoad'),
+
+      valIrradiance: document.getElementById('valIrradiance'),
+      valAlbedo: document.getElementById('valAlbedo'),
+      valPanels: document.getElementById('valPanels'),
+      valTilt: document.getElementById('valTilt'),
+      valHeight: document.getElementById('valHeight'),
+      valLoad: document.getElementById('valLoad'),
+      solarTimeLabel: document.getElementById('solarTimeLabel'),
+
+      toggleGrid: document.getElementById('toggleGrid'),
+      toggleDC: document.getElementById('toggleDC'),
+      toggleAC: document.getElementById('toggleAC'),
+      gridSubtext: document.getElementById('gridSubtext'),
+      dcSubtext: document.getElementById('dcSubtext'),
+      acSubtext: document.getElementById('acSubtext'),
+      globalSystemBadge: document.getElementById('globalSystemBadge')
+    };
+
+    // =========================================================================
+    // MODELO FÍSICO Y ELÉCTRICO DEL SISTEMA BIFACIAL ON-GRID
+    // =========================================================================
+    function calculateSystem() {
+      const G = state.irradiance; // W/m²
+      const ratioIrr = G / 1000.0;
+
+      // 1. Factor geométrico de inclinación (óptimo residencial ~15° en latitudes bajas/medias)
+      const tiltDiff = Math.abs(state.tilt - 15);
+      const tiltEfficiency = Math.max(0.82, 1.0 - (tiltDiff * 0.0042));
+
+      // 2. Factor de vista trasera (View Factor) según altura h y ángulo de inclinación
+      // A mayor altura h (ej. >= 0.60m), menos autosombreado de la estructura y mayor captación difusa reflejada
+      const heightFactor = Math.min(1.0, 0.35 + 0.65 * (1 - Math.exp(-state.height / 0.32)));
+      const tiltRearFactor = 0.72 + (state.tilt / 45) * 0.28; // Mayor inclinación abre vista al techo reflejante
+
+      // Irradiancia efectiva trasera G_rear = G * albedo * heightFactor * tiltRearFactor * 0.36 (factor difuso bajo módulo)
+      const gRear = G * state.albedo * heightFactor * tiltRearFactor * 0.36;
+
+      // Ganancia bifacial real aplicando bifacialidad φ = 80%
+      const bifacialGainRatio = G > 0 ? ((gRear * SPECS.panelBifaciality) / G) : 0;
+
+      // 3. Potencia DC Generada por el arreglo
+      const pFrontTotalW = state.panels * SPECS.panelPmaxFront * ratioIrr * tiltEfficiency;
+      const pRearTotalW = pFrontTotalW * bifacialGainRatio;
+      const pDcTotalW = pFrontTotalW + pRearTotalW;
+
+      // 4. Parámetros Eléctricos del String (conectado en 1 serie al MPPT 1)
+      // Voc aumenta ligeramente con baja temperatura o alta irradiancia; usamos Voc nominal con margen térmico (+4% seguridad)
+      const arrayVoc = state.panels * SPECS.panelVoc;
+      const arrayVocColdMargin = arrayVoc * 1.04; // Margen técnico IEC 62548
+      const arrayVmp = G > 20 ? (state.panels * SPECS.panelVmp * (0.94 + 0.06 * Math.min(1, ratioIrr))) : 0;
+
+      // Corriente Isc e Imp escaladas con irradiancia y ganancia bifacial
+      const arrayIsc = SPECS.panelIscFront * ratioIrr * (1 + bifacialGainRatio);
+      const arrayImp = arrayVmp > 0 ? (pDcTotalW / arrayVmp) : 0;
+
+      // 5. Verificación de Protecciones y Condiciones de Operación del Inversor
+      const overVoltageDC = arrayVocColdMargin > SPECS.invVmaxDC;
+      const overCurrentMPPT = arrayIsc > SPECS.invMaxMpptCurrent;
+      const overFuseDC = arrayIsc > SPECS.dcFuseRating;
+
+      // Si el diferencial disparó por falla a tierra, fuerza apertura AC
+      if (state.earthFault) {
+        state.acClosed = false;
+      }
+
+      // El inversor On-Grid SOLO opera si:
+      // - Hay red pública (Protección Anti-isla activa si no hay red)
+      // - Seccionador DC cerrado
+      // - Protecciones AC (ITM + ID) cerradas
+      // - No hay sobretensión DC (> 600V)
+      // - Irradiancia suficiente para superar Vmin de arranque
+      let inverterActive = false;
+      let inverterStopReason = "";
+
+      if (!state.gridConnected) {
+        inverterStopReason = "ANTI-ISLA ACTIVADO (Sin Red)";
+      } else if (!state.acClosed) {
+        inverterStopReason = state.earthFault ? "DISPARO ID 30mA (Falla Tierra)" : "PROTECCIÓN AC ABIERTA";
+      } else if (!state.dcClosed) {
+        inverterStopReason = "SECCIONADOR DC ABIERTO";
+      } else if (overVoltageDC) {
+        inverterStopReason = "BLOQUEO SOBRETENSIÓN >600V";
+      } else if (pDcTotalW < 40 || arrayVmp < SPECS.invVminStart) {
+        inverterStopReason = "STANDBY (Baja Irradiancia)";
+      } else {
+        inverterActive = true;
+      }
+
+      // 6. Potencia AC entregada por el inversor (con limitación / clipping a 4.0 kW nominales)
+      let pAcRawW = inverterActive ? (pDcTotalW * SPECS.invEfficiency) : 0;
+      let isClipping = false;
+      if (pAcRawW > SPECS.invPnomAC) {
+        pAcRawW = SPECS.invPnomAC;
+        isClipping = true;
+      }
+
+      // Corriente AC salida inversor (Monofásico 220V)
+      const currentInvAC = pAcRawW / SPECS.invVoltageAC;
+
+      // 7. Balance Energético en Vivienda y Medidor Bidireccional
+      const loadW = state.loadKw * 1000;
+      let houseSuppliedW = 0;
+      let selfConsumptionW = 0;
+      let gridExportW = 0; // Positivo = inyección a red
+      let gridImportW = 0; // Positivo = consumo desde red
+
+      if (state.gridConnected) {
+        // Vivienda siempre energizada por red + inversor
+        houseSuppliedW = loadW;
+        if (pAcRawW >= loadW) {
+          selfConsumptionW = loadW;
+          gridExportW = pAcRawW - loadW;
+          gridImportW = 0;
+        } else {
+          selfConsumptionW = pAcRawW;
+          gridExportW = 0;
+          gridImportW = loadW - pAcRawW;
+        }
+      } else {
+        // Apagón de red pública: Inversor On-Grid se apaga por Anti-Isla -> Casa sin suministro
+        houseSuppliedW = 0;
+        selfConsumptionW = 0;
+        gridExportW = 0;
+        gridImportW = 0;
+      }
+
+      // Sobredimensionamiento DC/AC nominal
+      const dcAcRatio = (state.panels * SPECS.panelPmaxFront) / SPECS.invPnomAC;
+
+      return {
+        pFrontTotalW,
+        pRearTotalW,
+        pDcTotalW,
+        bifacialGainRatio,
+        arrayVoc,
+        arrayVocColdMargin,
+        arrayVmp,
+        arrayIsc,
+        arrayImp,
+        overVoltageDC,
+        overCurrentMPPT,
+        overFuseDC,
+        inverterActive,
+        inverterStopReason,
+        pAcRawW,
+        isClipping,
+        currentInvAC,
+        loadW,
+        houseSuppliedW,
+        selfConsumptionW,
+        gridExportW,
+        gridImportW,
+        dcAcRatio
+      };
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE INTERFAZ Y DIAGRAMA SVG
+    // =========================================================================
+    function updateUI() {
+      const sim = calculateSystem();
+
+      // 1. Etiquetas de Sliders
+      el.valIrradiance.textContent = `${state.irradiance} W/m²`;
+      el.valAlbedo.textContent = `${state.albedo.toFixed(2)} (${Math.round(state.albedo * 100)}%)`;
+      const nominalKwp = ((state.panels * SPECS.panelPmaxFront) / 1000).toFixed(2);
+      el.valPanels.textContent = `${state.panels} unid. (${nominalKwp} kWp)`;
+      el.valTilt.textContent = `${state.tilt}°`;
+      el.valHeight.textContent = `${state.height.toFixed(2)} m`;
+      el.valLoad.textContent = `${state.loadKw.toFixed(2)} kW`;
+
+      // Estimar hora aproximada si no está en ciclo automático
+      if (!state.dayCycleActive) {
+        if (state.irradiance === 0) el.solarTimeLabel.textContent = "Noche (0 W/m²)";
+        else if (state.irradiance >= 950) el.solarTimeLabel.textContent = "Mediodía Solar";
+        else if (state.irradiance >= 500) el.solarTimeLabel.textContent = "Mañana / Tarde";
+        else el.solarTimeLabel.textContent = "Amanecer / Nublado";
+      }
+
+      // 2. KPIs Superiores
+      document.getElementById('kpiDcPower').textContent = `${(sim.pDcTotalW / 1000).toFixed(2)} kW`;
+      document.getElementById('kpiBifacialGain').textContent = `+${Math.round(sim.pRearTotalW)} W (+${(sim.bifacialGainRatio * 100).toFixed(1)}% tras.)`;
+
+      document.getElementById('kpiAcPower').textContent = `${(sim.pAcRawW / 1000).toFixed(2)} kW`;
+      const kpiInvSt = document.getElementById('kpiInverterStatus');
+      if (!sim.inverterActive) {
+        kpiInvSt.textContent = sim.inverterStopReason;
+        kpiInvSt.className = "text-[11px] font-mono-tech text-rose-400 mt-1";
+      } else if (sim.isClipping) {
+        kpiInvSt.textContent = "Clipping activo (Tope 4.0 kW)";
+        kpiInvSt.className = "text-[11px] font-mono-tech text-amber-300 mt-1";
+      } else {
+        kpiInvSt.textContent = `Eficiencia 97.8% • ${sim.currentInvAC.toFixed(1)} A AC`;
+        kpiInvSt.className = "text-[11px] font-mono-tech text-emerald-400 mt-1";
+      }
+
+      document.getElementById('kpiLoadPower').textContent = `${(sim.loadW / 1000).toFixed(2)} kW`;
+      const kpiSelf = document.getElementById('kpiSelfConsumption');
+      if (!state.gridConnected) {
+        kpiSelf.textContent = "CORTE DE SUMINISTRO (0 V)";
+        kpiSelf.className = "text-[11px] font-mono-tech text-rose-400 mt-1";
+      } else if (sim.pAcRawW >= sim.loadW) {
+        kpiSelf.textContent = "100% cubierto por energía FV";
+        kpiSelf.className = "text-[11px] font-mono-tech text-emerald-400 mt-1";
+      } else {
+        const pct = Math.round((sim.selfConsumptionW / sim.loadW) * 100);
+        kpiSelf.textContent = `${pct}% FV + ${100 - pct}% Red Pública`;
+        kpiSelf.className = "text-[11px] font-mono-tech text-amber-400 mt-1";
+      }
+
+      // Medidor Bidireccional KPI
+      const gridCard = document.getElementById('kpiGridCard');
+      const gridPowerEl = document.getElementById('kpiGridPower');
+      const gridDirEl = document.getElementById('kpiGridDirection');
+      if (!state.gridConnected) {
+        gridCard.className = "bg-slate-900/90 border border-rose-500/40 rounded-2xl p-3.5 relative overflow-hidden";
+        gridPowerEl.textContent = "0.00 kW";
+        gridPowerEl.className = "text-xl sm:text-2xl font-mono-tech font-bold text-rose-400 mt-1";
+        gridDirEl.textContent = "RED DESCONECTADA";
+        gridDirEl.className = "text-[11px] font-mono-tech text-rose-400 mt-1";
+      } else if (sim.gridExportW > 10) {
+        gridCard.className = "bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-3.5 relative overflow-hidden";
+        gridPowerEl.textContent = `+${(sim.gridExportW / 1000).toFixed(2)} kW`;
+        gridPowerEl.className = "text-xl sm:text-2xl font-mono-tech font-bold text-emerald-400 mt-1";
+        gridDirEl.textContent = "EXPORTANDO EXCEDENTES";
+        gridDirEl.className = "text-[11px] font-mono-tech text-emerald-300 mt-1";
+      } else if (sim.gridImportW > 10) {
+        gridCard.className = "bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3.5 relative overflow-hidden";
+        gridPowerEl.textContent = `-${(sim.gridImportW / 1000).toFixed(2)} kW`;
+        gridPowerEl.className = "text-xl sm:text-2xl font-mono-tech font-bold text-amber-400 mt-1";
+        gridDirEl.textContent = "IMPORTANDO DE RED";
+        gridDirEl.className = "text-[11px] font-mono-tech text-amber-300 mt-1";
+      } else {
+        gridCard.className = "bg-slate-900/90 border border-slate-700 rounded-2xl p-3.5 relative overflow-hidden";
+        gridPowerEl.textContent = "0.00 kW";
+        gridPowerEl.className = "text-xl sm:text-2xl font-mono-tech font-bold text-sky-400 mt-1";
+        gridDirEl.textContent = "EQUILIBRIO CERO";
+        gridDirEl.className = "text-[11px] font-mono-tech text-sky-300 mt-1";
+      }
+
+      // 3. Botones de Maniobra y Badge Global
+      updateSwitchButtons();
+
+      // 4. Telemetría Eléctrica y Barra de Balance
+      document.getElementById('telPstc').textContent = `${nominalKwp} kWp (${state.panels} × 550 Wp)`;
+      document.getElementById('telBifacial').textContent = `+${Math.round(sim.pRearTotalW)} W (+${(sim.bifacialGainRatio * 100).toFixed(1)}%)`;
+
+      const vocEl = document.getElementById('telVoc');
+      vocEl.textContent = `${sim.arrayVoc.toFixed(1)} V (Máx frío: ${sim.arrayVocColdMargin.toFixed(1)} V / 600 V)`;
+      vocEl.className = sim.overVoltageDC ? "font-mono-tech font-bold text-rose-400" : "font-mono-tech font-semibold text-slate-200";
+
+      document.getElementById('telVmp').textContent = `${sim.arrayVmp.toFixed(1)} V DC`;
+
+      const iscEl = document.getElementById('telIsc');
+      iscEl.textContent = `${sim.arrayIsc.toFixed(2)} A / 16.0 A MPPT`;
+      iscEl.className = sim.overCurrentMPPT ? "font-mono-tech font-bold text-amber-400" : "font-mono-tech font-semibold text-slate-200";
+
+      document.getElementById('telImp').textContent = `${sim.arrayImp.toFixed(2)} A DC • ${sim.currentInvAC.toFixed(2)} A AC`;
+
+      const ratioEl = document.getElementById('telDcAcRatio');
+      ratioEl.textContent = `${sim.dcAcRatio.toFixed(2)} (${Math.round(sim.dcAcRatio * 100)}% Nominal)`;
+      ratioEl.className = sim.dcAcRatio > 1.35 ? "font-mono-tech font-semibold text-amber-400" : "font-mono-tech font-semibold text-sky-300";
+
+      // Barra de Balance
+      const totalBarW = Math.max(1, sim.selfConsumptionW + sim.gridExportW + sim.gridImportW);
+      document.getElementById('barSelfUse').style.width = `${(sim.selfConsumptionW / totalBarW) * 100}%`;
+      document.getElementById('barExport').style.width = `${(sim.gridExportW / totalBarW) * 100}%`;
+      document.getElementById('barImport').style.width = `${(sim.gridImportW / totalBarW) * 100}%`;
+
+      // 5. Actualizar Diagrama SVG Interactivo
+      updateDiagramSVG(sim);
+
+      // 6. Actualizar Tabla 1 de Diagnóstico
+      updateTableDiagnostics(sim);
+
+      // 7. Generar Alertas Técnicas Normativas
+      renderTechnicalAlerts(sim);
+    }
+
+    function updateSwitchButtons() {
+      // Red
+      if (state.gridConnected) {
+        el.toggleGrid.textContent = "CONECTADA";
+        el.toggleGrid.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition";
+        el.gridSubtext.textContent = "Tensión y frecuencia nominal (220 V / 60 Hz)";
+        el.gridSubtext.className = "text-[11px] text-emerald-400";
+      } else {
+        el.toggleGrid.textContent = "APAGÓN (OFF)";
+        el.toggleGrid.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition";
+        el.gridSubtext.textContent = "Corte de suministro — Anti-Isla activado";
+        el.gridSubtext.className = "text-[11px] text-rose-400";
+      }
+
+      // DC
+      if (state.dcClosed) {
+        el.toggleDC.textContent = "CERRADO (ON)";
+        el.toggleDC.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition";
+        el.dcSubtext.textContent = "Portafusibles 20 A + DPS Tipo II OK";
+        el.dcSubtext.className = "text-[11px] text-slate-400";
+      } else {
+        el.toggleDC.textContent = "ABIERTO (OFF)";
+        el.toggleDC.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition";
+        el.dcSubtext.textContent = "Circuito fotovoltaico aislado del inversor";
+        el.dcSubtext.className = "text-[11px] text-amber-400";
+      }
+
+      // AC
+      if (state.acClosed && !state.earthFault) {
+        el.toggleAC.textContent = "CERRADO (ON)";
+        el.toggleAC.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition";
+        el.acSubtext.textContent = "ITM 2x25 A + ID 30 mA habilitados";
+        el.acSubtext.className = "text-[11px] text-slate-400";
+      } else {
+        el.toggleAC.textContent = state.earthFault ? "DISPARO ID" : "ABIERTO (OFF)";
+        el.toggleAC.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition";
+        el.acSubtext.textContent = state.earthFault ? "¡Fuga a tierra >30 mA detectada! Clic para rearmar" : "Interruptor AC abierto manualmente";
+        el.acSubtext.className = "text-[11px] text-rose-400";
+      }
+
+      // Global Badge
+      if (!state.gridConnected) {
+        el.globalSystemBadge.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1.5";
+        el.globalSystemBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>ANTI-ISLA (SIN RED)</span>`;
+      } else if (!state.dcClosed || !state.acClosed) {
+        el.globalSystemBadge.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1.5";
+        el.globalSystemBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>PROTECCIÓN ABIERTA</span>`;
+      } else {
+        el.globalSystemBadge.className = "px-3 py-1.5 rounded-lg text-xs font-mono-tech font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5";
+        el.globalSystemBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>ON-GRID SINCRONIZADO</span>`;
+      }
+    }
+
+    function updateDiagramSVG(sim) {
+      // 1. Sol y rayos directos
+      const sunGroup = document.getElementById('sunGroup');
+      const directRays = document.getElementById('directRaysGroup');
+      const albedoRays = document.getElementById('albedoRaysGroup');
+
+      document.getElementById('svgIrradianceTxt').textContent = `${state.irradiance} W/m²`;
+      const rayOpacity = Math.min(1, state.irradiance / 900);
+      sunGroup.style.opacity = state.irradiance > 0 ? Math.max(0.35, rayOpacity) : 0.15;
+      directRays.style.opacity = rayOpacity;
+      albedoRays.style.opacity = state.irradiance > 50 ? Math.min(1, state.albedo * 1.2 * rayOpacity) : 0;
+
+      // 2. Superficie del Techo (Albedo)
+      const roofRect = document.getElementById('svgRoofSurface');
+      const roofLabel = document.getElementById('svgRoofLabel');
+      if (state.albedo >= 0.55) {
+        roofRect.setAttribute('fill', '#f8fafc');
+        roofLabel.textContent = `Superficie Blanca Alto Albedo (α = ${state.albedo.toFixed(2)})`;
+      } else if (state.albedo >= 0.24) {
+        roofRect.setAttribute('fill', '#94a3b8');
+        roofLabel.textContent = `Superficie Concreto Claro (α = ${state.albedo.toFixed(2)})`;
+      } else {
+        roofRect.setAttribute('fill', '#475569');
+        roofLabel.textContent = `Superficie Oscura / Teja (α = ${state.albedo.toFixed(2)})`;
+      }
+
+      // 3. Posición, Altura e Inclinación de Paneles
+      const liftPx = Math.round(state.height * 26); // Escala visual de despeje
+      const baseRoofY = 175;
+      const centerY = baseRoofY - 18 - liftPx;
+      const panelTiltGroup = document.getElementById('panelTiltGroup');
+      panelTiltGroup.setAttribute('transform', `translate(285, ${centerY}) rotate(${-state.tilt})`);
+
+      // Patas de estructura 6005-T5
+      const rad = (state.tilt * Math.PI) / 180;
+      const leftY = centerY + Math.sin(rad) * 80;
+      const rightY = centerY - Math.sin(rad) * 80;
+      document.getElementById('legLeft').setAttribute('y2', Math.min(baseRoofY, leftY));
+      document.getElementById('legRight').setAttribute('y2', Math.min(baseRoofY, rightY));
+      document.getElementById('dimHeightLine').setAttribute('y2', Math.min(baseRoofY, rightY));
+      document.getElementById('svgHeightTxt').textContent = `h=${state.height.toFixed(2)}m • ${state.tilt}°`;
+
+      document.getElementById('svgArrayCountTxt').textContent = `${state.panels}x Módulos Bifaciales 550Wp`;
+      document.getElementById('svgArrayPowerTxt').textContent = `DC: ${(sim.pDcTotalW / 1000).toFixed(2)} kW (+${(sim.bifacialGainRatio * 100).toFixed(0)}%)`;
+
+      // 4. Cargas de la Casa
+      document.getElementById('svgHouseLoadTxt').textContent = state.gridConnected ? `${state.loadKw.toFixed(2)} kW` : "0.00 kW (OFF)";
+      document.getElementById('loadDot1').setAttribute('fill', state.gridConnected ? '#10b981' : '#ef4444');
+      document.getElementById('loadDot2').setAttribute('fill', (state.gridConnected && state.loadKw >= 1.2) ? '#10b981' : '#475569');
+      document.getElementById('loadDot3').setAttribute('fill', (state.gridConnected && state.loadKw >= 3.2) ? '#f59e0b' : '#475569');
+
+      // 5. Caja Protecciones DC y Flujo DC
+      const statusDCTxt = document.getElementById('statusDCTxt');
+      const lineArrayToDC = document.getElementById('lineArrayToDC');
+      const lineDCToInv = document.getElementById('lineDCToInv');
+
+      if (!state.dcClosed) {
+        statusDCTxt.textContent = "ABIERTO • AISLADO";
+        statusDCTxt.setAttribute('fill', '#fbbf24');
+        lineArrayToDC.setAttribute('class', '');
+        lineArrayToDC.setAttribute('stroke', '#475569');
+        lineDCToInv.setAttribute('class', '');
+        lineDCToInv.setAttribute('stroke', '#475569');
+      } else {
+        statusDCTxt.textContent = `CERRADO • ${Math.round(sim.arrayVmp)}V / ${sim.arrayImp.toFixed(1)}A`;
+        statusDCTxt.setAttribute('fill', '#34d399');
+        const hasDcFlow = sim.inverterActive && sim.pDcTotalW > 40;
+        lineArrayToDC.setAttribute('class', hasDcFlow ? 'flow-active' : '');
+        lineArrayToDC.setAttribute('stroke', hasDcFlow ? '#f59e0b' : '#64748b');
+        lineDCToInv.setAttribute('class', hasDcFlow ? 'flow-active' : '');
+        lineDCToInv.setAttribute('stroke', hasDcFlow ? '#f59e0b' : '#64748b');
+      }
+
+      // 6. Inversor On-Grid
+      document.getElementById('invScreenPower').textContent = `AC: ${(sim.pAcRawW / 1000).toFixed(2)} kW`;
+      const invScreenState = document.getElementById('invScreenState');
+      if (sim.inverterActive) {
+        invScreenState.textContent = sim.isClipping ? "CLIPPING 4.0kW" : "ON-GRID • 220V 60Hz";
+        invScreenState.setAttribute('fill', sim.isClipping ? '#fbbf24' : '#34d399');
+      } else {
+        invScreenState.textContent = sim.inverterStopReason.slice(0, 20);
+        invScreenState.setAttribute('fill', '#f43f5e');
+      }
+
+      // 7. Protecciones AC y Flujos AC
+      const statusACTxt = document.getElementById('statusACTxt');
+      const lineInvToAC = document.getElementById('lineInvToAC');
+      const lineACToHouse = document.getElementById('lineACToHouse');
+
+      if (!state.acClosed) {
+        statusACTxt.textContent = state.earthFault ? "DISPARO ID 30mA" : "ABIERTO (OFF)";
+        statusACTxt.setAttribute('fill', '#f43f5e');
+      } else {
+        statusACTxt.textContent = `CERRADO • ${sim.currentInvAC.toFixed(1)} A AC`;
+        statusACTxt.setAttribute('fill', '#34d399');
+      }
+
+      const hasInvAcFlow = sim.inverterActive && sim.pAcRawW > 20;
+      lineInvToAC.setAttribute('class', hasInvAcFlow ? 'flow-active' : '');
+      lineInvToAC.setAttribute('stroke', hasInvAcFlow ? '#38bdf8' : '#475569');
+
+      // Flujo hacia vivienda (puede venir del inversor o de la red)
+      if (state.gridConnected && sim.loadW > 0) {
+        lineACToHouse.setAttribute('class', 'flow-active');
+        lineACToHouse.setAttribute('stroke', sim.pAcRawW >= sim.loadW ? '#38bdf8' : '#f59e0b');
+      } else {
+        lineACToHouse.setAttribute('class', '');
+        lineACToHouse.setAttribute('stroke', '#475569');
+      }
+
+      // 8. Medidor Bidireccional y Red Pública
+      const meterScreenVal = document.getElementById('meterScreenVal');
+      const meterScreenDir = document.getElementById('meterScreenDir');
+      const lineBusToMeter = document.getElementById('lineBusToMeter');
+      const lineMeterToGrid = document.getElementById('lineMeterToGrid');
+      const gridPoleLed = document.getElementById('gridPoleLed');
+      const svgGridStatusTxt = document.getElementById('svgGridStatusTxt');
+
+      if (!state.gridConnected) {
+        gridPoleLed.setAttribute('fill', '#ef4444');
+        svgGridStatusTxt.textContent = "SIN TENSIÓN (0V)";
+        meterScreenVal.textContent = "0.00 kW";
+        meterScreenVal.setAttribute('fill', '#f43f5e');
+        meterScreenDir.textContent = "RED CAÍDA";
+        lineBusToMeter.setAttribute('class', '');
+        lineBusToMeter.setAttribute('stroke', '#475569');
+        lineMeterToGrid.setAttribute('class', '');
+        lineMeterToGrid.setAttribute('stroke', '#475569');
+      } else {
+        gridPoleLed.setAttribute('fill', '#10b981');
+        svgGridStatusTxt.textContent = "220V / 60Hz";
+
+        if (sim.gridExportW > 10) {
+          meterScreenVal.textContent = `+${(sim.gridExportW / 1000).toFixed(2)} kW`;
+          meterScreenVal.setAttribute('fill', '#34d399');
+          meterScreenDir.textContent = "EXPORTANDO >>";
+          lineBusToMeter.setAttribute('class', 'flow-active');
+          lineBusToMeter.setAttribute('stroke', '#10b981');
+          lineMeterToGrid.setAttribute('class', 'flow-active');
+          lineMeterToGrid.setAttribute('stroke', '#10b981');
+        } else if (sim.gridImportW > 10) {
+          meterScreenVal.textContent = `-${(sim.gridImportW / 1000).toFixed(2)} kW`;
+          meterScreenVal.setAttribute('fill', '#fbbf24');
+          meterScreenDir.textContent = "<< IMPORTANDO";
+          lineBusToMeter.setAttribute('class', 'flow-reverse');
+          lineBusToMeter.setAttribute('stroke', '#f59e0b');
+          lineMeterToGrid.setAttribute('class', 'flow-reverse');
+          lineMeterToGrid.setAttribute('stroke', '#f59e0b');
+        } else {
+          meterScreenVal.textContent = "0.00 kW";
+          meterScreenVal.setAttribute('fill', '#38bdf8');
+          meterScreenDir.textContent = "EQUILIBRIO";
+          lineBusToMeter.setAttribute('class', '');
+          lineBusToMeter.setAttribute('stroke', '#38bdf8');
+          lineMeterToGrid.setAttribute('class', '');
+          lineMeterToGrid.setAttribute('stroke', '#38bdf8');
+        }
+      }
+    }
+
+    function updateTableDiagnostics(sim) {
+      document.getElementById('tblPanelQty').textContent = `${state.panels} unid.`;
+      document.getElementById('tblStructSpec').textContent = `Aluminio anodizado 6005-T5, inclinación ${state.tilt}°, despeje h=${state.height.toFixed(2)} m, sin rieles traseros`;
+
+      const setBadge = (id, text, type) => {
+        const node = document.getElementById(id);
+        node.textContent = text;
+        if (type === 'ok') {
+          node.className = "px-2 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        } else if (type === 'warn') {
+          node.className = "px-2 py-0.5 rounded text-[10px] font-mono-tech bg-amber-500/15 text-amber-400 border border-amber-500/30";
+        } else {
+          node.className = "px-2 py-0.5 rounded text-[10px] font-mono-tech bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        }
+      };
+
+      // Módulo
+      if (sim.overVoltageDC) setBadge('stModule', 'EXCESO VOC', 'err');
+      else if (sim.overCurrentMPPT) setBadge('stModule', 'ISC > 16A', 'warn');
+      else setBadge('stModule', 'ÓPTIMO', 'ok');
+
+      // Inversor
+      if (!sim.inverterActive) setBadge('stInverter', 'DETENIDO', 'err');
+      else if (sim.isClipping) setBadge('stInverter', 'CLIPPING 4kW', 'warn');
+      else setBadge('stInverter', 'ACTIVO', 'ok');
+
+      // Estructura
+      if (state.height < 0.30) setBadge('stStruct', 'BAJO DESPEJE', 'warn');
+      else setBadge('stStruct', 'SIN SOMBRA', 'ok');
+
+      // Protecciones DC
+      if (!state.dcClosed) setBadge('stProtDC', 'ABIERTO', 'warn');
+      else if (sim.overFuseDC) setBadge('stProtDC', 'SOBRECORR.', 'err');
+      else setBadge('stProtDC', 'CERRADO', 'ok');
+
+      // Protecciones AC
+      if (!state.acClosed) setBadge('stProtAC', state.earthFault ? 'DISPARO ID' : 'ABIERTO', 'err');
+      else setBadge('stProtAC', 'CERRADO', 'ok');
+
+      // Medidor
+      if (!state.gridConnected) setBadge('stMeter', 'SIN RED', 'err');
+      else if (sim.gridExportW > 10) setBadge('stMeter', 'EXPORTANDO', 'ok');
+      else setBadge('stMeter', 'IMPORTANDO', 'warn');
+    }
+
+    function renderTechnicalAlerts(sim) {
+      const container = document.getElementById('alertsContainer');
+      const alerts = [];
+
+      if (sim.overVoltageDC) {
+        alerts.push({
+          type: 'error',
+          title: `PELIGRO DE SOBRETENSIÓN DC (${sim.arrayVocColdMargin.toFixed(1)} V > 600 V Vmax):`,
+          msg: `Con ${state.panels} módulos en serie (Voc = 49.8 V/u), la tensión supera el límite máximo de 600 V DC del inversor (IEC 62548). Reduce a ≤ 11 módulos en un solo string o divide en los 2 MPPT.`
+        });
+      }
+
+      if (sim.overCurrentMPPT) {
+        alerts.push({
+          type: 'warning',
+          title: `CORRIENTE BIFACIAL ELEVADA (${sim.arrayIsc.toFixed(2)} A > 16.0 A MPPT):`,
+          msg: `La alta irradiancia y albedo generan una Isc bifacial superior a los 16 A por MPPT del inversor. El inversor limitará la corriente en su punto de trabajo (protegido por fusible de 20 A).`
+        });
+      }
+
+      if (!state.gridConnected) {
+        alerts.push({
+          type: 'error',
+          title: `PROTECCIÓN ANTI-ISLA ACTIVADA (IEC 62116 / IEEE 1547):`,
+          msg: `Ante la pérdida de referencia de la red pública (220 V / 60 Hz), el inversor On-Grid desconecta automáticamente la inyección en < 2 segundos para proteger a operarios de línea.`
+        });
+      }
+
+      if (state.earthFault) {
+        alerts.push({
+          type: 'error',
+          title: `DISPARO INTERRUPTOR DIFERENCIAL (ID 2x25 A / 30 mA Tipo A):`,
+          msg: `Se simuló una corriente de fuga a tierra > 30 mA. El ID ha abierto el circuito AC. Pulsa "DISPARO ID" en el panel de maniobra para rearmar.`
+        });
+      }
+
+      if (state.height < 0.35) {
+        alerts.push({
+          type: 'info',
+          title: `RECOMENDACIÓN DE ALTURA DE DESPEJE (h = ${state.height.toFixed(2)} m):`,
+          msg: `Una altura inferior a 0.35 m reduce el factor de vista trasera y provoca autosombreado en los módulos bifaciales. La Tabla 1 especifica h = 0.60 m sobre superficie blanca de alto albedo.`
+        });
+      }
+
+      if (sim.isClipping && sim.inverterActive) {
+        alerts.push({
+          type: 'info',
+          title: `RECORTAMIENTO DE POTENCIA / CLIPPING EN INVERSOR (4.0 kW AC):`,
+          msg: `El campo bifacial está generando ${(sim.pDcTotalW / 1000).toFixed(2)} kW DC gracias a la ganancia trasera (+${(sim.bifacialGainRatio * 100).toFixed(1)}%), pero el inversor limita su salida a 4.00 kW AC nominales.`
+        });
+      }
+
+      if (alerts.length === 0) {
+        container.innerHTML = `
+          <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2 text-xs text-emerald-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span><strong>Operación Nominal Verificada:</strong> Parámetros eléctricos dentro de los rangos seguros de tensión (≤ 600 V DC), corriente (≤ 16 A/MPPT) y protecciones IEC 60364-7-712.</span>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = alerts.map(a => {
+        const styles = a.type === 'error'
+          ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          : a.type === 'warning'
+            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+            : 'bg-sky-500/10 border-sky-500/30 text-sky-300';
+        return `
+          <div class="${styles} border rounded-xl px-3.5 py-2 text-xs leading-relaxed">
+            <strong>${a.title}</strong> ${a.msg}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CONTROLES E INTERACCIONES
+    // =========================================================================
+    el.sliderIrradiance.addEventListener('input', (e) => {
+      stopDayCycle();
+      state.irradiance = parseInt(e.target.value, 10);
+      updateUI();
+    });
+
+    el.sliderAlbedo.addEventListener('input', (e) => {
+      state.albedo = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    el.sliderPanels.addEventListener('input', (e) => {
+      state.panels = parseInt(e.target.value, 10);
+      updateUI();
+    });
+
+    el.sliderTilt.addEventListener('input', (e) => {
+      state.tilt = parseInt(e.target.value, 10);
+      updateUI();
+    });
+
+    el.sliderHeight.addEventListener('input', (e) => {
+      state.height = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    el.sliderLoad.addEventListener('input', (e) => {
+      state.loadKw = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    function setAlbedo(val) {
+      state.albedo = val;
+      el.sliderAlbedo.value = val;
+      updateUI();
+    }
+
+    function setLoad(val) {
+      state.loadKw = val;
+      el.sliderLoad.value = val;
+      updateUI();
+    }
+
+    function toggleSwitch(target) {
+      if (target === 'grid') {
+        state.gridConnected = !state.gridConnected;
+      } else if (target === 'dc') {
+        state.dcClosed = !state.dcClosed;
+      } else if (target === 'ac') {
+        if (state.earthFault) {
+          state.earthFault = false;
+          state.acClosed = true;
+        } else {
+          state.acClosed = !state.acClosed;
+        }
+      }
+      updateUI();
+    }
+
+    function simulateEarthFault() {
+      state.earthFault = true;
+      state.acClosed = false;
+      updateUI();
+    }
+
+    function resetDefaults() {
+      stopDayCycle();
+      state.irradiance = 1000;
+      state.albedo = 0.70;
+      state.panels = 8;
+      state.tilt = 15;
+      state.height = 0.60;
+      state.loadKw = 1.80;
+      state.gridConnected = true;
+      state.dcClosed = true;
+      state.acClosed = true;
+      state.earthFault = false;
+      state.netEnergyKwh = 0.0;
+
+      el.sliderIrradiance.value = state.irradiance;
+      el.sliderAlbedo.value = state.albedo;
+      el.sliderPanels.value = state.panels;
+      el.sliderTilt.value = state.tilt;
+      el.sliderHeight.value = state.height;
+      el.sliderLoad.value = state.loadKw;
+
+      updateUI();
+    }
+
+    // =========================================================================
+    // CICLO SOLAR AUTOMÁTICO Y ACUMULADOR DE MEDIDOR BIDIRECCIONAL
+    // =========================================================================
+    let dayInterval = null;
+
+    function toggleDayCycle() {
+      if (state.dayCycleActive) {
+        stopDayCycle();
+      } else {
+        state.dayCycleActive = true;
+        state.simHour = 6.0;
+        document.getElementById('dayCycleDot').className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        document.getElementById('dayCycleText').textContent = "Detener Ciclo";
+        dayInterval = setInterval(() => {
+          state.simHour += 0.15;
+          if (state.simHour > 18.5) state.simHour = 5.5;
+
+          // Curva sinusoidal de irradiancia solar entre 6:00 y 18:00
+          if (state.simHour >= 6.0 && state.simHour <= 18.0) {
+            const norm = Math.sin(((state.simHour - 6.0) / 12.0) * Math.PI);
+            state.irradiance = Math.round(norm * 1080);
+          } else {
+            state.irradiance = 0;
+          }
+
+          el.sliderIrradiance.value = state.irradiance;
+          const hrs = Math.floor(state.simHour);
+          const mins = Math.floor((state.simHour - hrs) * 60);
+          el.solarTimeLabel.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} h`;
+          updateUI();
+        }, 250);
+      }
+    }
+
+    function stopDayCycle() {
+      state.dayCycleActive = false;
+      if (dayInterval) clearInterval(dayInterval);
+      document.getElementById('dayCycleDot').className = "w-2 h-2 rounded-full bg-slate-500";
+      document.getElementById('dayCycleText').textContent = "Simular Ciclo Solar";
+    }
+
+    // Acumulador continuo del medidor bidireccional (escala acelerada de demostración)
+    setInterval(() => {
+      const sim = calculateSystem();
+      if (state.gridConnected) {
+        const netKw = (sim.gridExportW - sim.gridImportW) / 1000;
+        // Acumula energía proporcional (1 segundo real ≈ 3 minutos simulados)
+        state.netEnergyKwh += netKw * (3 / 60);
+        const sign = state.netEnergyKwh >= 0 ? "+" : "";
+        document.getElementById('meterKwhTxt').textContent = `Neto: ${sign}${state.netEnergyKwh.toFixed(2)} kWh`;
+      }
+    }, 1000);
+
+    // Inicializar simulación al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      updateUI();
+    });
+  </script>
+</body>
+</html>
